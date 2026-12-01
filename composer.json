@@ -26,7 +26,7 @@
   "homepage": "https://saucebase-dev.github.io/docs/modules/roadmap/",
   "type": "saucebase-module",
   "license": "MIT",
-  "version": "v3.7.0",
+  "version": "v3.7.1",
   "require": {
     "saucebase/core": "^3.1"
   },
