@@ -30,6 +30,7 @@ class ShowcaseRoadmapDatabaseSeeder extends Seeder
                 'status' => RoadmapStatus::InProgress,
                 'type' => RoadmapType::Feature,
                 'votes' => 24,
+                'official_response' => 'We are building this now. Metered prices come first, then per-seat plans. Vote to follow along: we post here when it ships.',
                 'comments' => [
                     'We bill per API call and currently patch Cashier by hand. This would save us a lot.',
                     'Would this cover metered trials as well?',

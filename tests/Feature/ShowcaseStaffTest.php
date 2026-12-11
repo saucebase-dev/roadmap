@@ -7,6 +7,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Hash;
 use Modules\Roadmap\Database\Seeders\DatabaseSeeder;
 use Modules\Roadmap\Database\Seeders\ShowcaseRoadmapDatabaseSeeder;
+use Modules\Roadmap\Models\RoadmapItem;
 use Saucebase\Core\Testing\AssertsDemoAccounts;
 use Tests\TestCase;
 
@@ -42,5 +43,16 @@ class ShowcaseStaffTest extends TestCase
     public function test_every_declared_demo_account_is_created(): void
     {
         $this->assertDemoAccountsSeeded(ShowcaseRoadmapDatabaseSeeder::class);
+    }
+
+    /** The demo shows what a team response looks like, above an item's comments. */
+    public function test_the_demo_has_an_item_the_team_answered(): void
+    {
+        $this->seed([DatabaseSeeder::class, ShowcaseRoadmapDatabaseSeeder::class]);
+
+        $answered = RoadmapItem::whereNotNull('official_response')->get();
+
+        $this->assertNotEmpty($answered);
+        $this->assertNotNull($answered->first()->official_response_at);
     }
 }
