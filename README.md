@@ -9,6 +9,9 @@
 
 </div>
 
+> [!TIP]
+> **Full documentation:** [docs.saucebase.dev/modules/roadmap](https://docs.saucebase.dev/modules/roadmap/)
+
 A Laravel public roadmap for Saucebase: feature requests, upvotes, comments and team replies, on Vue or React.
 
 A module for [Saucebase](https://github.com/saucebase-dev/saucebase), the AI-ready Laravel SaaS kit. Modules are Composer packages you add to a Saucebase app; once installed, the code is yours to change.
@@ -19,7 +22,7 @@ A module for [Saucebase](https://github.com/saucebase-dev/saucebase), the AI-rea
 - **Feature requests** from your users, reviewed by you before they appear
 - **Upvotes**: one per person, click again to take it back
 - **Team replies**, highlighted above the comments
-- **Comments**, with moderation that hides rather than deletes
+- **Comments**, which you can hide (kept in the database) or delete
 - **Merge duplicates**, keeping their votes and comments
 - **Opens in place**: items slide over the board, and their links work on their own
 - **Built for search**: every item is a real page
@@ -47,13 +50,15 @@ npm install && npm run build
 
 One switch in the admin panel, under **Settings → Roadmap**: whether comments are on.
 
+Status emails are queued, so run a queue worker.
+
 ## Demo data
 
 ```bash
 php artisan modules:seed --module=roadmap --state=showcase
 ```
 
-Adds sample items with votes and comments from sample users, and a staff account (`roadmap@saucebase.dev`) that only sees the roadmap in the admin. All use the `DEMO_PASSWORD` from `.env`.
+Adds sample items with votes and comments from sample users, and a staff account (`roadmap@saucebase.dev`) that only sees the roadmap in the admin. The staff account uses the `DEMO_PASSWORD` from `.env`.
 
 ## License
 
