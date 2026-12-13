@@ -23,7 +23,7 @@
     "kanban",
     "canny-alternative"
   ],
-  "homepage": "https://saucebase-dev.github.io/docs/modules/roadmap/",
+  "homepage": "https://docs.saucebase.dev/modules/roadmap/",
   "type": "saucebase-module",
   "license": "MIT",
   "version": "v3.7.1",
