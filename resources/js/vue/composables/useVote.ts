@@ -38,6 +38,12 @@ export function useVote(authenticated: boolean, only: string[]) {
         item.votes_count += hadVoted ? -1 : 1;
         pending.value.add(item.id);
 
+        const undo = () => {
+            item.has_voted = hadVoted;
+            item.votes_count += hadVoted ? 1 : -1;
+            toast.error(trans('Your vote did not go through.'));
+        };
+
         router.post(
             route('roadmap.vote', item.id),
             {},
@@ -49,10 +55,12 @@ export function useVote(authenticated: boolean, only: string[]) {
                     hadVoted
                         ? toast.info(trans('Vote removed'))
                         : toast.success(trans('Upvoted!')),
-                onError: () => {
-                    item.has_voted = hadVoted;
-                    item.votes_count += hadVoted ? 1 : -1;
-                    toast.error(trans('Your vote did not go through.'));
+                onError: undo,
+                onHttpException: undo,
+                onNetworkError: () => {
+                    undo();
+
+                    return false;
                 },
                 onFinish: () => pending.value.delete(item.id),
             },
