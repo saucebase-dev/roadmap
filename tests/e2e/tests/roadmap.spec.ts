@@ -132,6 +132,117 @@ test.describe('Roadmap', () => {
         ).toBe(true);
     });
 
+    test('a vote on the board shows before the server answers', async ({
+        page,
+        laravel,
+        credentials,
+        loginAs,
+    }) => {
+        const item = await laravel.factory(itemModel, {
+            title: 'Slow vote',
+            status: 'planned',
+            type: 'feature',
+        });
+
+        await loginAs(credentials.user);
+        await page.goto('/roadmap');
+
+        let answer = () => {};
+        const held = new Promise<void>((resolve) => (answer = resolve));
+        await page.route(`**/roadmap/${item.id}/vote`, async (route) => {
+            await held;
+            await route.continue();
+        });
+
+        const button = page.getByTestId(`vote-btn-${item.id}`);
+        const count = page.getByTestId(`vote-count-${item.id}`);
+        await button.click();
+
+        await expect(count).toHaveText('1');
+        await expect(button).toHaveAttribute('data-voted', 'true');
+        await expect(button).toBeDisabled();
+
+        answer();
+        await expect(button).toBeEnabled();
+        await expect(count).toHaveText('1');
+    });
+
+    test('a double click on the board votes once', async ({
+        page,
+        laravel,
+        credentials,
+        loginAs,
+    }) => {
+        const item = await laravel.factory(itemModel, {
+            title: 'Double clicked',
+            status: 'planned',
+            type: 'feature',
+        });
+
+        await loginAs(credentials.user);
+        await page.goto('/roadmap');
+
+        let requests = 0;
+        await page.route(`**/roadmap/${item.id}/vote`, async (route) => {
+            requests++;
+            await new Promise((resolve) => setTimeout(resolve, 500));
+            await route.continue();
+        });
+
+        // Both clicks land in one task, before a render can disable the button.
+        const button = page.getByTestId(`vote-btn-${item.id}`);
+        await button.evaluate((element: HTMLButtonElement) => {
+            element.click();
+            element.click();
+        });
+
+        await expect(button).toBeDisabled();
+        await expect(button).toBeEnabled();
+        await expect(page.getByTestId(`vote-count-${item.id}`)).toHaveText('1');
+        await expect(button).toHaveAttribute('data-voted', 'true');
+        expect(requests).toBe(1);
+
+        await page.reload();
+        await expect(page.getByTestId(`vote-count-${item.id}`)).toHaveText('1');
+    });
+
+    for (const failure of ['server error', 'lost connection']) {
+        test(`a vote on the board that fails is taken back: ${failure}`, async ({
+            page,
+            laravel,
+            credentials,
+            loginAs,
+        }) => {
+            const item = await laravel.factory(itemModel, {
+                title: 'Failing vote',
+                status: 'planned',
+                type: 'feature',
+            });
+
+            await loginAs(credentials.user);
+            await page.goto('/roadmap');
+
+            let answer = () => {};
+            const held = new Promise<void>((resolve) => (answer = resolve));
+            await page.route(`**/roadmap/${item.id}/vote`, async (route) => {
+                await held;
+                await (failure === 'server error'
+                    ? route.fulfill({ status: 500, body: 'Server error' })
+                    : route.abort());
+            });
+
+            const button = page.getByTestId(`vote-btn-${item.id}`);
+            const count = page.getByTestId(`vote-count-${item.id}`);
+            await button.click();
+            await expect(count).toHaveText('1');
+
+            answer();
+            await expect(count).toHaveText('0');
+            await expect(button).toHaveAttribute('data-voted', 'false');
+            await expect(button).toBeEnabled();
+        });
+    }
+
     test('an item opens in a slideover from the board and closes back to it', async ({
         page,
         laravel,
