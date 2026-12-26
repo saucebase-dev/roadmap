@@ -6,6 +6,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Inertia\Response;
 use InertiaUI\Modal\Modal;
+use Modules\Roadmap\Events\CommentPosted;
 use Modules\Roadmap\Models\RoadmapItem;
 use Modules\Roadmap\Settings\RoadmapSettings;
 
@@ -20,10 +21,10 @@ class RoadmapCommentController
             'body' => ['required', 'string', 'max:2000'],
         ]);
 
-        $item->comments()->create([
+        CommentPosted::dispatch($item->comments()->create([
             'user_id' => $request->user()->id,
             'body' => $validated['body'],
-        ]);
+        ]));
 
         // A panel asks for the item again rather than following a redirect: a
         // redirect would navigate the page behind it and tear the panel down.

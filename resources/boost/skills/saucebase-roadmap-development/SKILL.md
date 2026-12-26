@@ -76,6 +76,10 @@ Moderation hides rather than deletes: `hidden_at` plus a private `hidden_reason`
 
 Mail lines are rendered as Markdown, so the item title is escaped before interpolation — otherwise a title could put a working link into someone's inbox. HTML is already escaped by the mail view; Markdown link syntax is not.
 
+### Events
+
+`ItemVoted` (fired by `ToggleVote`; `voted` is false when the vote is taken back), `CommentPosted` and `StatusChanged`, all after commit. Analytics and other integrations listen to them; the module names none.
+
 ### Rate Limits Are Named, With Two Windows
 
 `RoadmapServiceProvider::registerRateLimits()` defines `roadmap-suggest`, `roadmap-comment`, and `roadmap-vote`. Each write route has a burst limit and a slower one behind it, because a per-minute limit alone still allows a steady drip all day. Keyed by user id, falling back to IP.
