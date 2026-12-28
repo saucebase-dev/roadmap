@@ -290,7 +290,7 @@ class RoadmapControllerTest extends TestCase
             ->assertInertia(fn ($page) => $page->where('mine', false)->has('items', 1));
     }
 
-    public function test_only_50_items_are_returned(): void
+    public function test_only_50_items_per_status_are_returned(): void
     {
         $user = User::factory()->create();
         RoadmapItem::factory()->planned()->count(60)->create();
@@ -298,5 +298,39 @@ class RoadmapControllerTest extends TestCase
         $response = $this->actingAs($user)->get(route('roadmap.index'));
 
         $response->assertInertia(fn ($page) => $page->has('items', 50));
+    }
+
+    public function test_a_full_status_does_not_crowd_the_others_off_the_board(): void
+    {
+        $voters = User::factory()->count(2)->create();
+
+        RoadmapItem::factory()->shipped()->count(51)->create()
+            ->each(fn (RoadmapItem $item) => $item->voters()->attach($voters));
+
+        $active = [
+            RoadmapItem::factory()->inProgress()->create(),
+            RoadmapItem::factory()->planned()->create(),
+            RoadmapItem::factory()->create(['status' => RoadmapStatus::Backlog]),
+        ];
+
+        foreach (['trending', 'new', 'old'] as $sort) {
+            $items = collect($this->get(route('roadmap.index', ['sort' => $sort]))->viewData('page')['props']['items']);
+
+            $this->assertCount(53, $items, $sort);
+
+            foreach ($active as $item) {
+                $this->assertContains($item->id, $items->pluck('id'), "{$sort}: the {$item->status->value} item is not on the board.");
+            }
+        }
+    }
+
+    public function test_items_with_the_same_votes_keep_one_order(): void
+    {
+        $items = RoadmapItem::factory()->planned()->count(5)->create(['created_at' => now()]);
+
+        foreach (['trending' => $items->pluck('id'), 'old' => $items->pluck('id'), 'new' => $items->pluck('id')->reverse()->values()] as $sort => $expected) {
+            $this->get(route('roadmap.index', ['sort' => $sort]))
+                ->assertInertia(fn ($page) => $page->where('items', fn ($listed) => $listed->pluck('id')->all() === $expected->all()));
+        }
     }
 }

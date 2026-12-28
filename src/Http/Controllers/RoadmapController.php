@@ -2,9 +2,10 @@
 
 namespace Modules\Roadmap\Http\Controllers;
 
-use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\Rule;
 use Inertia\Inertia;
@@ -23,6 +24,9 @@ use Modules\Roadmap\Settings\RoadmapSettings;
 
 class RoadmapController
 {
+    /** How many items a listing holds: per status on the board, in all on "My feedback". */
+    private const LIMIT = 50;
+
     public function index(Request $request, RoadmapSettings $settings): Response
     {
         $sort = in_array($request->input('sort'), ['trending', 'new', 'old'])
@@ -31,16 +35,20 @@ class RoadmapController
 
         $mine = $request->boolean('mine') && auth()->check();
 
-        $items = RoadmapItem::query()
-            ->when($mine,
-                fn ($q) => $q->submittedBy((int) auth()->id()),
-                fn ($q) => $q->public(),
-            )
-            ->when($sort === 'new', fn ($q) => $q->orderByDesc('created_at'))
-            ->when($sort === 'old', fn ($q) => $q->orderBy('created_at'))
-            ->when($sort === 'trending', fn ($q) => $q->orderByDesc('votes_count'))
-            ->limit(50)
-            ->get();
+        // The id settles a tie, so the same request always lists the same items.
+        $sorted = fn (Builder $query): Builder => match ($sort) {
+            'new' => $query->orderByDesc('created_at')->orderByDesc('id'),
+            'old' => $query->orderBy('created_at')->orderBy('id'),
+            default => $query->orderByDesc('votes_count')->orderBy('id'),
+        };
+
+        // The limit is per status: one limit over the whole board would let a full
+        // Shipped column push the active ones off it. "My feedback" is one flat list.
+        $items = $mine
+            ? $sorted(RoadmapItem::query()->submittedBy((int) auth()->id()))->limit(self::LIMIT)->get()
+            : collect(RoadmapStatus::publicStatuses())->flatMap(
+                fn (RoadmapStatus $status) => $sorted(RoadmapItem::query()->public()->where('status', $status))->limit(self::LIMIT)->get(),
+            );
 
         return Inertia::render('Roadmap::Index', [
             'items' => $this->itemsPayload($items),
@@ -127,9 +135,9 @@ class RoadmapController
 
     /**
      * @param  Collection<int, RoadmapItem>  $items
-     * @return \Illuminate\Support\Collection<int, RoadmapItemData>
+     * @return Collection<int, RoadmapItemData>
      */
-    private function itemsPayload(Collection $items): \Illuminate\Support\Collection
+    private function itemsPayload(Collection $items): Collection
     {
         $votedItemIds = $this->votedItemIds($items->pluck('id'));
 
@@ -137,10 +145,10 @@ class RoadmapController
     }
 
     /**
-     * @param  \Illuminate\Support\Collection<int, int>  $itemIds
-     * @return \Illuminate\Support\Collection<int, int>
+     * @param  Collection<int, int>  $itemIds
+     * @return Collection<int, int>
      */
-    private function votedItemIds(\Illuminate\Support\Collection $itemIds): \Illuminate\Support\Collection
+    private function votedItemIds(Collection $itemIds): Collection
     {
         if (! auth()->check()) {
             return collect();
