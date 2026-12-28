@@ -12,6 +12,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Str;
 use Modules\Roadmap\Enums\RoadmapStatus;
 use Modules\Roadmap\Enums\RoadmapType;
 use Modules\Roadmap\Events\StatusChanged;
@@ -62,13 +63,15 @@ class RoadmapItem extends Model implements Sitemapable
     }
 
     /**
-     * @return array<string, array<string, string>>
+     * @return array<string, array{source: string, method: \Closure}>
      */
     public function sluggable(): array
     {
         return [
             'slug' => [
                 'source' => 'title',
+                // A title of only symbols or emoji leaves nothing to make an address from.
+                'method' => fn (string $title, string $separator): string => Str::slug($title, $separator) ?: 'item',
             ],
         ];
     }
