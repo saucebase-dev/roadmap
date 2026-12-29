@@ -4,8 +4,10 @@ namespace Modules\Roadmap\Tests\Feature;
 
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Event;
 use InertiaUI\Modal\Modal;
 use Modules\Roadmap\Enums\RoadmapStatus;
+use Modules\Roadmap\Events\CommentPosted;
 use Modules\Roadmap\Models\RoadmapItem;
 use Modules\Roadmap\Settings\RoadmapSettings;
 use Tests\TestCase;
@@ -159,5 +161,21 @@ class RoadmapItemPageTest extends TestCase
         $this->actingAs(User::factory()->create())
             ->post(route('roadmap.comments.store', $item), ['body' => 'Hi'])
             ->assertNotFound();
+    }
+
+    public function test_a_posted_comment_is_announced(): void
+    {
+        Event::fake([CommentPosted::class]);
+        $user = User::factory()->create();
+        $item = RoadmapItem::factory()->planned()->create();
+
+        $this->actingAs($user)->post(route('roadmap.comments.store', $item), ['body' => '']);
+        Event::assertNotDispatched(CommentPosted::class);
+
+        $this->actingAs($user)->post(route('roadmap.comments.store', $item), ['body' => 'Great idea']);
+        Event::assertDispatchedTimes(CommentPosted::class, 1);
+        Event::assertDispatched(fn (CommentPosted $event): bool => $event->comment->body === 'Great idea'
+            && $event->comment->user->is($user)
+            && $event->comment->roadmapItem->is($item));
     }
 }
