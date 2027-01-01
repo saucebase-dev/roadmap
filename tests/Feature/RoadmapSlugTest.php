@@ -28,6 +28,22 @@ class RoadmapSlugTest extends TestCase
         $this->assertSame(['item', 'item-2'], RoadmapItem::orderBy('id')->pluck('slug')->all());
     }
 
+    /** "@" is written out as "at", so an address can be longer than its title. The column holds 255. */
+    public function test_a_title_that_grows_as_an_address_still_fits(): void
+    {
+        $user = User::factory()->create(['email_verified_at' => now()]);
+
+        foreach ([1, 2] as $time) {
+            $this->actingAs($user)
+                ->post(route('roadmap.store'), ['title' => str_repeat('@', 255), 'type' => 'feature'])
+                ->assertRedirect();
+        }
+
+        $slugs = RoadmapItem::orderBy('id')->pluck('slug');
+        $this->assertCount(2, $slugs->unique());
+        $slugs->each(fn (string $slug) => $this->assertLessThanOrEqual(255, strlen($slug)));
+    }
+
     public function test_the_board_survives_an_approved_symbol_only_title(): void
     {
         $user = User::factory()->create(['email_verified_at' => now()]);

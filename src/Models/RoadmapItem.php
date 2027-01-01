@@ -63,13 +63,15 @@ class RoadmapItem extends Model implements Sitemapable
     }
 
     /**
-     * @return array<string, array{source: string, method: \Closure}>
+     * @return array<string, array{source: string, maxLength: int, method: \Closure}>
      */
     public function sluggable(): array
     {
         return [
             'slug' => [
                 'source' => 'title',
+                // The column holds 255, and a title can grow ("@" becomes "at"). The rest is for "-2".
+                'maxLength' => 240,
                 // A title of only symbols or emoji leaves nothing to make an address from.
                 'method' => fn (string $title, string $separator): string => Str::slug($title, $separator) ?: 'item',
             ],
