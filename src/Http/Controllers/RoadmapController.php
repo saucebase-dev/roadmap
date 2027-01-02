@@ -25,7 +25,7 @@ use Modules\Roadmap\Settings\RoadmapSettings;
 class RoadmapController
 {
     /** How many items a listing holds: per status on the board, in all on "My feedback". */
-    private const LIMIT = 50;
+    private const LIMIT = 100;
 
     public function index(Request $request, RoadmapSettings $settings): Response
     {

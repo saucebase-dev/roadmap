@@ -290,21 +290,21 @@ class RoadmapControllerTest extends TestCase
             ->assertInertia(fn ($page) => $page->where('mine', false)->has('items', 1));
     }
 
-    public function test_only_50_items_per_status_are_returned(): void
+    public function test_only_100_items_per_status_are_returned(): void
     {
         $user = User::factory()->create();
-        RoadmapItem::factory()->planned()->count(60)->create();
+        RoadmapItem::factory()->planned()->count(110)->create();
 
         $response = $this->actingAs($user)->get(route('roadmap.index'));
 
-        $response->assertInertia(fn ($page) => $page->has('items', 50));
+        $response->assertInertia(fn ($page) => $page->has('items', 100));
     }
 
     public function test_a_full_status_does_not_crowd_the_others_off_the_board(): void
     {
         $voters = User::factory()->count(2)->create();
 
-        RoadmapItem::factory()->shipped()->count(51)->create()
+        RoadmapItem::factory()->shipped()->count(101)->create()
             ->each(fn (RoadmapItem $item) => $item->voters()->attach($voters));
 
         $active = [
@@ -316,7 +316,7 @@ class RoadmapControllerTest extends TestCase
         foreach (['trending', 'new', 'old'] as $sort) {
             $items = collect($this->get(route('roadmap.index', ['sort' => $sort]))->viewData('page')['props']['items']);
 
-            $this->assertCount(53, $items, $sort);
+            $this->assertCount(103, $items, $sort);
 
             foreach ($active as $item) {
                 $this->assertContains($item->id, $items->pluck('id'), "{$sort}: the {$item->status->value} item is not on the board.");
