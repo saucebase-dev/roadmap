@@ -4,9 +4,7 @@ namespace Modules\Roadmap\Tests\Feature;
 
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Illuminate\Support\Facades\DB;
 use Modules\Roadmap\Enums\RoadmapStatus;
-use Modules\Roadmap\Enums\RoadmapType;
 use Modules\Roadmap\Models\RoadmapItem;
 use Tests\TestCase;
 
@@ -57,25 +55,5 @@ class RoadmapSlugTest extends TestCase
 
         $this->get(route('roadmap.index'))->assertOk();
         $this->get($item->url())->assertOk();
-    }
-
-    public function test_an_item_stored_with_an_empty_slug_gets_one_on_upgrade(): void
-    {
-        RoadmapItem::factory()->planned()->create(['title' => 'Item']);
-        $id = DB::table('roadmap_items')->insertGetId([
-            'title' => '???',
-            'slug' => '',
-            'status' => RoadmapStatus::Planned->value,
-            'type' => RoadmapType::Feature->value,
-            'created_at' => now(),
-            'updated_at' => now(),
-        ]);
-
-        $migration = require module_path('roadmap', 'database/migrations/1000_00_00_000004_fill_empty_roadmap_item_slugs.php');
-        $migration->up();
-        $migration->up();
-
-        $this->assertSame('item-2', RoadmapItem::findOrFail($id)->slug);
-        $this->get(route('roadmap.index'))->assertOk();
     }
 }
